@@ -16,11 +16,16 @@ function Login({ db, onIn }) {
   const c = db.company;
   const submit = (e) => {
     e.preventDefault();
-    const u = db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-    if (!u) return setErr('We don’t know this email. Ask your company admin to add you.');
-    if (!u.active) return setErr('Your access is switched off. Ask your company admin.');
+    const em = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return setErr('Enter a valid email address.');
     if (!pw) return setErr('Enter your password.');
-    onIn(u);
+    const u = db.users.find((x) => x.email.toLowerCase() === em);
+    if (u && !u.active) return setErr('Your access is switched off. Ask your company admin.');
+    if (u) return onIn(u);
+    // Demo only: a new email signs in as a company admin, so visitors can try with their own email.
+    const local = em.split('@')[0].replace(/[._-]+/g, ' ').trim();
+    const name = local ? local.replace(/\b\w/g, (c) => c.toUpperCase()) : 'Admin';
+    onIn({ id: 'u' + Date.now().toString(36), name: name === 'Admin' ? 'Company Admin' : name, email: em, role: 'Admin', active: true }, true);
   };
   return <div className="login"><form className="login-c" onSubmit={submit}>
     <div className="brand"><div className="brand-logo" style={{ width: 48, height: 48 }}>{c.logo ? <img src={c.logo} alt="" /> : c.short}</div><div className="brand-txt"><b>{c.name}</b><span>Workforce &amp; operations</span></div></div>
@@ -32,7 +37,7 @@ function Login({ db, onIn }) {
     <button className="btn" type="button" style={{ width: '100%' }} onClick={() => setErr('Password reset email sent (demo).')}>Forgot password?</button>
     <div className="or">or</div>
     <button className="btn" type="button" style={{ width: '100%' }} onClick={() => onIn(db.users.find((u) => u.role === 'Admin'))}><Icon name="ms" size={18} />Sign in with Microsoft</button>
-    <div style={{ background: 'var(--blue-bg)', borderRadius: 12, padding: '10px 12px', fontSize: 13.5, color: 'var(--accent-2)' }}><b>Demo:</b> use <b>{db.users[0]?.email}</b> with any password.</div>
+    <div style={{ background: 'var(--blue-bg)', borderRadius: 12, padding: '10px 12px', fontSize: 13.5, color: 'var(--accent-2)' }}><b>Demo:</b> sign in with any email and any password.</div>
     <div className="powered">Powered by {PRODUCT}</div>
   </form></div>;
 }
@@ -57,7 +62,7 @@ function App() {
   const go = (p, opts) => { location.hash = p; setPage(p); setNavOpen(false); window.scrollTo(0, 0); if (opts?.add && p === 'people') setEmp({ e: null }); if (opts?.add && p === 'invoices') setTimeout(() => document.querySelector('.ph .btn.primary')?.click(), 50); };
   const open = (kind, e, tab) => setEmp({ e, tab });
 
-  if (!db.me) return <Login db={db} onIn={(u) => update((d) => { d.me = u; })} />;
+  if (!db.me) return <Login db={db} onIn={(u, isNew) => update((d) => { if (isNew) d.users = [...d.users, u]; d.me = u; })} />;
   const allowed = CAN[db.me.role] || CAN.Admin;
   const cur = allowed.includes(page) ? page : 'home';
 

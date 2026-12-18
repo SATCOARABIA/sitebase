@@ -41,7 +41,7 @@ export function Home({ db, update, go, toast }) {
   return <div className="page">
     <div className="ph"><div>
       <p style={{ margin: '0 0 6px', fontSize: 14, color: 'var(--muted)' }}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <h1 style={{ fontSize: 32 }}>{greet()}, {(db.me?.name || 'there').split(' ')[0]}</h1>
+      <h1 style={{ fontSize: 32 }}>{greet()}{(() => { const f = (db.me?.name || '').split(' ')[0]; return f && !/^(admin|company|info|mail|hr|accounts?)$/i.test(f) ? ', ' + f : ''; })()}</h1>
       <p style={{ color: '#334155', fontSize: 17 }}>{items.length ? <>You have <b style={{ color: '#C8341E' }}>{items.length} thing{items.length > 1 ? 's' : ''}</b> that need you today. Everything else is on track.</> : 'All clear. Nothing needs you today.'}</p>
     </div><div className="acts"><button className="btn" onClick={() => go('people', { add: true })}><Icon name="plus" size={18} />Add employee</button><button className="btn primary" onClick={() => go('invoices', { add: true })}><Icon name="plus" size={18} />New invoice</button></div></div>
 
